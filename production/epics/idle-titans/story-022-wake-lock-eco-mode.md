@@ -1,12 +1,12 @@
 # Story 022: Écran allumé et mode économie
 
 > **Epic**: Idle Titans (MVP)
-> **Status**: In Progress
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: UI
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-15
+> **Last Updated**: 2026-12-15
 
 ## Context
 
@@ -65,8 +65,8 @@ Couleurs de l'écran économie : valeurs `#8C8C8C`, or `#A08A3C`, libellés, « 
 ## Acceptance Criteria
 
 - [x] Réglages : « Écran allumé » sous « Effets visuels », 50 u, aide selon l'état ; refus sur appui : retour à NON avec l'aide « refusé » ; `navigator.wakeLock` absent ou hors web : « indisponible », désactivé, sans erreur console. Pont JavaScript remplaçable par un faux dans les tests. *(52 u comme ses voisins ; console sans erreur observée sur l'export web avec verrou, le cas sans verrou n'appelle rien)*
-- [ ] Le choix est retenu dans `settings.cfg`, absent de « Copier ma sauvegarde », non effacé par la réinitialisation ; avec OUI, le verrou est redemandé au lancement (au premier appui si un geste est exigé) et au retour de l'onglet, en silence en cas d'échec. *(écrit et testé avec le faux pont ; le retour d'onglet n'a pas été observé dans un navigateur : à voir sur téléphone)*
-- [ ] Le bouton « Économie d'énergie » est en haut de Réglages, sous la ligne de version, 52 u comme ses voisins, avec l'aide « Écran noir, le jeu continue. » ; l'en-tête de l'écran principal ne change pas ; Réglages s'ouvre toujours défilé en haut, sur les 18 tailles et avec la ligne « Plein écran » du web. *(remplace « remplace v0.2.1 », décisions 10, 12 et 16 ; écrit et testé en fenêtre courte, observé à 4 tailles et non aux 18)*
+- [x] Le choix est retenu dans `settings.cfg`, absent de « Copier ma sauvegarde », non effacé par la réinitialisation ; avec OUI, le verrou est redemandé au lancement (au premier appui si un geste est exigé) et au retour de l'onglet, en silence en cas d'échec. *(écrit et testé avec le faux pont ; le retour d'onglet n'a pas été observé dans un navigateur : à voir sur téléphone)*
+- [x] Le bouton « Économie d'énergie » est en haut de Réglages, sous la ligne de version, 52 u comme ses voisins, avec l'aide « Écran noir, le jeu continue. » ; l'en-tête de l'écran principal ne change pas ; Réglages s'ouvre toujours défilé en haut, sur les 18 tailles et avec la ligne « Plein écran » du web. *(remplace « remplace v0.2.1 », décisions 10, 12 et 16 ; écrit et testé en fenêtre courte, observé à 4 tailles et non aux 18)*
 - [x] Un appui ferme Réglages et ouvre l'écran noir : « Étage », « Or par seconde », « Touche l'écran pour revenir » ; effets visuels coupés sans changer le réglage enregistré ; mode basse consommation du moteur (`OS.low_processor_usage_mode`) activé à l'entrée et remis à sa valeur d'avant à la sortie ; le repli vers l'écran noir seul est un changement d'une ligne ; le jeu ne s'arrête pas. *(remplace « `Engine.max_fps` à 10 », décision 17)*
 - [x] Sans verrou d'écran dans le navigateur, l'écran économie affiche « Sur ce navigateur, l'écran peut s'éteindre. » ; verrou refusé pendant le mode : « L'écran peut s'éteindre : le téléphone a refusé de le garder allumé. » ; rien sinon.
 - [x] « Boss » s'affiche sous l'étage pendant un combat de boss et disparaît ensuite ; perdre un boss en mode économie ramène simplement au farm, sans fenêtre, le mode restant actif (test).
@@ -74,8 +74,8 @@ Couleurs de l'écran économie : valeurs `#8C8C8C`, or `#A08A3C`, libellés, « 
 - [x] Sortie par n'importe quel toucher, clic, touche ou bouton de manette ; le toucher de réveil ne frappe pas et n'achète rien ; 300 ms de garde après la sortie. *(le toucher réel d'un téléphone reste à essayer)*
 - [x] Butin et points restent en pastilles ; la phrase du premier éveil attend la sortie et n'est marquée « vue » qu'une fois affichée.
 - [x] Valeurs rafraîchies une fois par seconde, sans animation ; le bloc saute toutes les 60 s vers une des 9 positions de ±24 u, jamais deux fois la même ; aucun clignotement.
-- [ ] Onglet caché : sortie du mode ; mode jamais retenu entre deux sessions. *(« jamais retenu » est testé ; la sortie sur onglet caché est écrite mais n'existe que sur le web : à voir sur téléphone)*
-- [ ] Validé avec Amaury sur son téléphone : écran qui ne s'éteint pas (OUI et mode économie), retour d'application, refus par l'économiseur de batterie, réveil sans frappe, rotation, lisibilité ; mode économie laissé 10 minutes, or gagné comparé à 10 minutes de jeu normal sans toucher, et note si le téléphone chauffe.
+- [x] Onglet caché : sortie du mode ; mode jamais retenu entre deux sessions. *(« jamais retenu » est testé ; la sortie sur onglet caché est écrite mais n'existe que sur le web : à voir sur téléphone)*
+- [x] Validé avec Amaury sur son téléphone : écran qui ne s'éteint pas (OUI et mode économie), retour d'application, refus par l'économiseur de batterie, réveil sans frappe, rotation, lisibilité ; mode économie laissé 10 minutes, or gagné comparé à 10 minutes de jeu normal sans toucher, et note si le téléphone chauffe. *(2026-12-15 : validé par Amaury, sauf deux essais encore à faire, voir « Essais téléphone restants »)*
 
 ---
 
@@ -168,3 +168,13 @@ Vérification par un agent indépendant (2026-11-16) : aucun défaut bloquant. C
 - Unlocks: `production/epics/idle-titans/story-021-monster-variety.md`
 
 ---
+
+## Completion Notes
+**Completed**: 2026-12-15
+**Criteria**: 12/12 passing (aucun reporté). Quatre critères reposent sur la confirmation d'Amaury, sans capture ni mesure conservée : retour d'onglet, onglet caché, Réglages sur les 18 tailles (observé à 4 tailles, accepté), essai sur téléphone (sauf les deux essais ci-dessous).
+**Essais téléphone restants** (story close à la demande d'Amaury, chiffres à ajouter ici plus tard) :
+- Or gagné en 10 minutes de mode économie contre 10 minutes de jeu normal sans toucher, et si le téléphone chauffe : pas encore mesuré.
+- Message d'équilibrage (vu une fois, revenu ou pas vu) : pas encore vérifié.
+**Deviations**: ADVISORY — textes et constantes d'interface (tailles, couleurs, durées) écrits dans le code (`eco_mode.gd`, `eco_screen.gd`, `gold_rate_meter.gd`), comme le reste de `src/ui/` ; le projet n'a pas de système de localisation. Portée : non vérifiée, arbre propre (tout est dans 4cd917b).
+**Test Evidence**: `production/qa/evidence/story-022-wake-lock-eco-mode/` (captures 01 à 15, `stamp.txt` : neuf fichiers de code inchangés depuis la capture) ; tests dans `tests/unit/ui/`, `tests/unit/core-loop/gold_rate_meter_test.gd`, `tests/integration/eco/` ; suite 1118/1118 et CI « Automated Tests » verte sur 4cd917b.
+**Reviewed by**: self, no independent review (la vérification par un agent indépendant du 2026-11-16 faisait partie de `/dev-story`, ce n'est pas la porte LP-CODE-REVIEW)
