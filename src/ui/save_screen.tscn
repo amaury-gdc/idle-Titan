@@ -50,6 +50,24 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
 theme_override_font_sizes/font_size = 16
 
+[node name="EcoBox" type="VBoxContainer" parent="Panel/Scroll/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="EcoButton" type="Button" parent="Panel/Scroll/Content/EcoBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Économie d'énergie"
+
+[node name="EcoHelp" type="Label" parent="Panel/Scroll/Content/EcoBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "Écran noir, le jeu continue."
+autowrap_mode = 3
+
 [node name="EffectsToggle" type="Button" parent="Panel/Scroll/Content"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 52)
@@ -58,6 +76,27 @@ theme_type_variation = &"ToggleButton"
 theme_override_font_sizes/font_size = 20
 toggle_mode = true
 text = "Effets visuels : OUI"
+
+[node name="WakeLockBox" type="VBoxContainer" parent="Panel/Scroll/Content"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="WakeLockToggle" type="Button" parent="Panel/Scroll/Content/WakeLockBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_type_variation = &"ToggleButton"
+theme_override_font_sizes/font_size = 20
+toggle_mode = true
+text = "Écran allumé : NON"
+
+[node name="WakeLockHelp" type="Label" parent="Panel/Scroll/Content/WakeLockBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.75, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "Sur OUI, l'écran ne se met pas en veille pendant le jeu."
+autowrap_mode = 3
 
 [node name="AutoChallengeToggle" type="Button" parent="Panel/Scroll/Content"]
 unique_name_in_owner = true

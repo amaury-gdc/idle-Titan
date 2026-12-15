@@ -17,11 +17,16 @@
 // 195,197, the one of the new layout at 195,126 (the default); a reference touched at 195,126 was
 // never hit, and seemed cheaper than it is.
 //
-// A build can also get one tap after each load, before the measure: tap:<label>:<shape>=X,Y (story
-// 019b: the handle, to measure the collapsed panel; the same URL may run under two labels).
+// A build can also get taps after each load, before the measure: tap:<label>:<shape>=X,Y (story
+// 019b: the handle, to measure the collapsed panel; the same URL may run under two labels). Several
+// tap: arguments for the same label and shape are played in the order given, one second apart
+// (story 022: the gear, then "Économie d'énergie").
+//
+// still:<label> sends no touch during the measure of that build (story 022: a touch leaves the
+// economy screen). Compare a still build with another still build: the touches are work too.
 //
 // Usage: node tools/web/perf.mjs <label=url> [<label=url> ...] [touch:<label>:<shape>=X,Y ...]
-//        [tap:<label>:<shape>=X,Y ...]
+//        [tap:<label>:<shape>=X,Y ...] [still:<label> ...]
 // Environment: PERF_PASSES (5), PERF_RATES ("1,4"), PERF_MEASURE_MS (10000), PERF_FRESH (0), PERF_KEYS (none): DOM
 // codes of digit keys pressed after each load, before the measure ("Digit1": "Gros coup" recharges
 // during the pass, so its ring moves).
@@ -46,15 +51,24 @@ const SLOW_FRAME_MS = 33.4;
 
 const touches = new Map();
 const taps = new Map();
+const still = new Set();
 const builds = [];
 for (const arg of process.argv.slice(2)) {
   const point = arg.match(/^(touch|tap):([^:=]+):(portrait|paysage)=(\d+(?:\.\d+)?),(\d+(?:\.\d+)?)$/);
   if (point) {
-    (point[1] === "touch" ? touches : taps).set(`${point[2]}:${point[3]}`, { x: +point[4], y: +point[5] });
+    const key = `${point[2]}:${point[3]}`;
+    const at = { x: +point[4], y: +point[5] };
+    if (point[1] === "touch") touches.set(key, at);
+    else taps.set(key, [...(taps.get(key) || []), at]);
+    continue;
+  }
+  const quiet = arg.match(/^still:([^:=]+)$/);
+  if (quiet) {
+    still.add(quiet[1]);
     continue;
   }
   const i = arg.indexOf("=");
-  if (i < 1 || arg.startsWith("touch:") || arg.startsWith("tap:")) throw new Error(`expected label=url, touch:<label>:<shape>=X,Y or tap:<label>:<shape>=X,Y, got ${arg}`);
+  if (i < 1 || arg.startsWith("touch:") || arg.startsWith("tap:") || arg.startsWith("still:")) throw new Error(`expected label=url, touch:<label>:<shape>=X,Y, tap:<label>:<shape>=X,Y or still:<label>, got ${arg}`);
   builds.push({ label: arg.slice(0, i), url: arg.slice(i + 1) });
 }
 if (builds.length === 0) {
@@ -104,8 +118,7 @@ try {
           console.log(`renderer: ${renderer}`);
           if (/swiftshader|software|basic render/i.test(renderer)) console.log("WARNING: software rendering, the measure is not representative");
         }
-        const tap = taps.get(`${build.label}:${shape.key}`);
-        if (tap) {
+        for (const tap of taps.get(`${build.label}:${shape.key}`) || []) {
           for (const type of ["mousePressed", "mouseReleased"])
             await page.send("Input.dispatchMouseEvent", { type, x: tap.x, y: tap.y, button: "left", clickCount: 1 });
           await sleep(1000);
@@ -122,8 +135,9 @@ try {
         while (Date.now() < end) {
           const sent = Date.now();
           // Awaited: unacknowledged input events piling up stop the frames.
-          for (const type of ["mousePressed", "mouseReleased"])
-            await page.send("Input.dispatchMouseEvent", { type, x: point.x, y: point.y, button: "left", clickCount: 1 });
+          if (!still.has(build.label))
+            for (const type of ["mousePressed", "mouseReleased"])
+              await page.send("Input.dispatchMouseEvent", { type, x: point.x, y: point.y, button: "left", clickCount: 1 });
           await sleep(Math.max(0, TOUCH_MS - (Date.now() - sent)));
         }
         const busySeconds = (await taskSeconds(page)) - busyBefore;

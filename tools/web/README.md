@@ -37,7 +37,7 @@ node tools/web/capture.mjs <url> <dossier> lot4 "390x742@2m+kDigit1:w1+kDigit2:e
 | `PERF_KEYS` | Pour `perf.mjs` : touches chiffres appuyées après chaque chargement, par exemple `Digit1` pour mettre « Gros coup » en recharge pendant la mesure. |
 | `PERF_FRESH` | Pour `perf.mjs` : `1` vide le stockage de l'origine avant chaque chargement. Chaque passage part d'une partie neuve et des réglages par défaut. Nécessaire avec `tap:` sur un réglage mémorisé (le repli du panneau). |
 
-Avec `perf.mjs`, `tap:<version>:<forme>=X,Y` touche une fois après le chargement, avant la mesure : par exemple la poignée pour mesurer le panneau replié. Une même URL peut passer sous deux noms, servie sur deux ports pour que leurs réglages ne se mélangent pas.
+Avec `perf.mjs`, `tap:<version>:<forme>=X,Y` touche une fois après le chargement, avant la mesure : par exemple la poignée pour mesurer le panneau replié. Plusieurs `tap:` pour la même version et la même forme sont joués dans l'ordre, à une seconde d'intervalle (la roue, puis « Économie d'énergie »). `still:<version>` n'envoie aucun toucher pendant la mesure de cette version : un toucher fait sortir du mode économie. Une version sans toucher se compare à une autre version sans toucher. Une même URL peut passer sous deux noms, servie sur deux ports pour que leurs réglages ne se mélangent pas.
 
 ## Lire une mesure de `perf.mjs`
 

@@ -28,6 +28,12 @@ extends Control
 ## its ancestors moves. The transition between monsters (story 012) follows the same toggle and the
 ## same pause; its values are in monster_transition.json, a file that can never stop the game.
 ##
+## Economy screen (story 022): "Économie d'énergie" of "Réglages" covers the game with the black
+## [EcoScreen] while the same ticks go on in [method _process]; [EcoMode] holds its rules and those
+## of the "Écran allumé" switch (the [ScreenWakeLock] of the browser). The layout is hidden, the
+## effects are cut without changing the saved choice, a loot stays a dot, a lost boss shows nothing,
+## and any press leaves the mode without doing anything else. A hidden tab leaves it too.
+##
 ## Input (story 010): 1, 2 and 3 activate the skills, by key position so that they work on any
 ## keyboard layout; the [SaveScreen] text field is inside a modal, and every modal stops them. A
 ## [HintBubble] shows what hovering shows on a PC, on a long press, on keyboard focus and on the DPS
@@ -103,6 +109,12 @@ const FONT_16: int = 16
 const SECONDS_PER_MINUTE: int = 60
 const SECONDS_PER_HOUR: int = 3600
 
+## Where the game and the settings are kept. Empty, the default, means the game's own files; a
+## test sets the three before the scene enters the tree, so that it never touches a real save.
+var save_game_path: String = ""
+var save_permanent_path: String = ""
+var settings_path: String = ""
+
 var _click_dps: ClickDpsMeter = ClickDpsMeter.new()
 var _dps_refresh_left: float = 0.0
 var _game: GameState
@@ -153,6 +165,12 @@ var _balance_notice_open: bool = false
 var _message_window_height: float = OFFLINE_PANEL_HEIGHT
 # The first press of "Abandonner" waits here for its confirmation.
 var _abandon_confirm: ConfirmPress = ConfirmPress.new()
+# Story 022: "Écran allumé" and the economy screen. Null until the game is built.
+var _eco: EcoMode
+var _eco_screen: EcoScreen
+var _gold_rate: GoldRateMeter = GoldRateMeter.new()
+# The companion whose first awakening happened behind the economy screen: its sentence waits.
+var _awakening_intro_waiting: String = ""
 
 @onready var _layout: Control = %Layout
 @onready var _split: BoxContainer = %Split
@@ -212,7 +230,7 @@ func _ready() -> void:
 	if not error.is_empty():
 		_show_error(error)
 		return
-	_saves = SaveManager.new()
+	_saves = SaveManager.new() if save_game_path.is_empty() else SaveManager.new(save_game_path, save_permanent_path)
 	_game = _saves.load_game()
 	_permanent = _saves.load_permanent()
 	_floors = FloorManager.new(_game, combat, boss, _permanent)
@@ -299,6 +317,7 @@ func _ready() -> void:
 	_refresh_fullscreen()
 	_save_screen.closed.connect(_on_save_screen_closed)
 	_save_screen.setup(_game_version())
+	_setup_eco()
 	_save_button.pressed.connect(_on_save_button_pressed)
 	_start_message_timers()
 	_start_autosave(curves)
@@ -332,6 +351,10 @@ func _process(delta: float) -> void:
 	_skill_bar.refresh()
 	_refresh_boss()
 	_click_dps.tick(delta)
+	# Story 022, display only: the gold per second of the economy screen, redrawn once a second.
+	_gold_rate.tick(delta)
+	if _eco_screen.advance(delta):
+		_show_eco_values()
 	_dps_refresh_left -= delta
 	if _dps_refresh_left <= 0.0:
 		_dps_refresh_left = DPS_REFRESH_SECONDS
@@ -340,6 +363,8 @@ func _process(delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _eco != null and _swallow_wake_press(event):
+		return
 	if event is InputEventKey:
 		_keyboard_used = true
 	elif event is InputEventMouseButton or event is InputEventScreenTouch:
@@ -368,6 +393,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _exit_tree() -> void:
 	_save()
+	if _eco != null:
+		_eco.stop(_now_seconds())
 	# The tab listener would outlive this scene when a save reset reloads it.
 	if _document != null:
 		_document.removeEventListener("visibilitychange", _tab_visibility_callback)
@@ -545,11 +572,16 @@ func _on_tab_visibility_changed(_args: Array) -> void:
 	_tab_hidden = _document.hidden
 	_sync_effects_pause()
 	if _tab_hidden:
+		# Story 022: a hidden tab leaves the economy mode; the browser drops the screen lock itself.
+		_leave_eco()
 		_bubble.reset()
 		_save()
 		return
+	# The lock was lost with the tab: it is asked for again when "Écran allumé" is on, silently.
+	_eco.resume()
 	var gain: Dictionary = _grant_offline_gold()
 	if gain.is_empty():
+		_show_waiting_awakening_intro()
 		return
 	_refresh()
 	_companion_panel.refresh()
@@ -658,6 +690,7 @@ func _on_offline_closed() -> void:
 	_offline_panel.visible = false
 	# The focus was in the panel: a keyboard player would otherwise have it nowhere.
 	_tabs.focus_active(not _keyboard_used)
+	_show_waiting_awakening_intro()
 
 
 @warning_ignore("integer_division")
@@ -720,6 +753,108 @@ func _on_save_button_pressed() -> void:
 func _on_save_screen_closed() -> void:
 	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	_save_button.grab_focus(not _keyboard_used)
+	# The help "refusé" of "Écran allumé" was read: the next opening starts from NON.
+	if _eco != null:
+		_eco.forget_refusal()
+
+
+# Story 022: the screen lock, the "Écran allumé" switch and "Économie d'énergie" of "Réglages", and
+# the economy screen, on top of everything. After _setup_visual_effects, which reads the settings.
+func _setup_eco() -> void:
+	_eco = EcoMode.new(ScreenWakeLock.new(WebWakeLockBridge.new()))
+	_eco_screen = EcoScreen.new()
+	add_child(_eco_screen)
+	_eco_screen.wake_requested.connect(_on_eco_wake_requested)
+	_eco.changed.connect(_on_eco_changed)
+	_eco.keep_screen_on_changed.connect(_display.set_keep_screen_on)
+	_floors.kill_rewarded.connect(func(_stage: int, gold: BigNumber, _was_boss: bool) -> void: _gold_rate.add(gold))
+	_save_screen.eco_requested.connect(_enter_eco)
+	_save_screen.wake_lock_toggled.connect(_eco.press_keep_screen_on)
+	_eco.start(_display.keep_screen_on())
+	_on_eco_changed()
+
+
+func _eco_on() -> bool:
+	return _eco != null and _eco.is_active()
+
+
+func _on_eco_changed() -> void:
+	_save_screen.set_wake_lock(_eco.view())
+	var notice: String = _eco.notice()
+	_eco_screen.set_notice("" if notice.is_empty() else tr(notice))
+
+
+# "Économie d'énergie" of "Réglages": the settings close, the game goes on behind a black screen.
+# Nothing of the game is touched: the same ticks run in _process.
+func _enter_eco() -> void:
+	_save_screen.close()
+	_bubble.cancel()
+	_gold_rate.reset()
+	_eco.enter()
+	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	# Hidden, not only covered: a covered control is still drawn.
+	_layout.visible = false
+	_loot_toast.visible = false
+	_apply_visual_effects()
+	_eco_screen.open()
+
+
+# Any press on the economy screen, or a hidden tab. Does nothing when the mode is off.
+func _leave_eco() -> void:
+	if not _eco_on():
+		return
+	_eco.leave(_now_seconds())
+	_eco_screen.close()
+	_layout.visible = true
+	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	# The window may have turned or changed size behind the black screen.
+	_sync_window()
+	_sync_effects_layout()
+	_apply_visual_effects()
+	_refresh()
+	_refresh_boss()
+	_companion_panel.refresh()
+	_save_button.grab_focus(not _keyboard_used)
+	_show_waiting_awakening_intro()
+
+
+# The press that leaves the economy screen never reaches _input: it says itself whether it was a key.
+func _on_eco_wake_requested(by_keyboard: bool) -> void:
+	_keyboard_used = by_keyboard
+	_leave_eco()
+
+
+# The sentence of a first awakening that happened behind the economy screen, once the player can
+# read it: never behind a hidden tab, the return message or "Réglages".
+func _show_waiting_awakening_intro() -> void:
+	if _awakening_intro_waiting.is_empty() or _eco_on() or _tab_hidden or _game_waits():
+		return
+	var id: String = _awakening_intro_waiting
+	_awakening_intro_waiting = ""
+	_show_awakening_intro(id)
+
+
+func _show_eco_values() -> void:
+	var rate: String = tr("calcul…")
+	if _gold_rate.is_ready():
+		rate = "+%s" % _gold_rate.per_second().format()
+	_eco_screen.show_values(_floors.current_stage(), _floors.is_boss_fight(), rate)
+
+
+# The press that wakes the screen must do nothing else: the economy screen takes it, and for
+# EcoMode.WAKE_GUARD_SECONDS after it every press and release is dropped here, before any control
+# (a touch also comes as an emulated click, and a double tap would buy). Returns true when dropped.
+func _swallow_wake_press(event: InputEvent) -> bool:
+	var press_or_release: bool = event is InputEventKey or event is InputEventScreenTouch \
+			or event is InputEventMouseButton or event is InputEventJoypadButton
+	if not press_or_release:
+		return false
+	if EcoScreen.is_wake_press(event):
+		_eco.note_user_gesture()
+	if _eco.is_active() or not _eco.swallows_presses(_now_seconds()):
+		return false
+	get_viewport().set_input_as_handled()
+	return true
 
 
 func _on_tab_selected(tab: int) -> void:
@@ -824,9 +959,14 @@ func _on_inventory_changed() -> void:
 
 
 func _on_loot_received(item: Item, sold: Array[Item], gold_gained: BigNumber) -> void:
+	# The gold of a full bag's sales is earned too: it counts in the gold per second (story 022).
+	_gold_rate.add(gold_gained)
 	if not sold.has(item):
 		_dots.note_item_kept()
 		_show_dots()
+	# Behind the economy screen a loot stays a dot on its tab: no message would be read.
+	if _eco_on():
+		return
 	# The sentence of the first awakening is shown once in a game's life: a loot waits behind it.
 	_message_slot.offer(_show_loot.bind(item, sold, gold_gained))
 
@@ -858,7 +998,7 @@ func _loot_text(item: Item, sold: Array[Item], gold_gained: BigNumber) -> Packed
 # Wires the floating texts and the companion spheres to the core signals and applies the saved
 # "Effets visuels" setting. [param roster] is the data of companions_roster.json (sphere colours).
 func _setup_visual_effects(roster: Variant) -> void:
-	_display = DisplaySettings.new()
+	_display = DisplaySettings.new() if settings_path.is_empty() else DisplaySettings.new(settings_path)
 	_enemy.configure_transition(DataLoader.load_json(TRANSITION_PATH))
 	_orbs.setup(roster)
 	for companion: Companion in _companions.companions():
@@ -944,11 +1084,12 @@ func _on_effects_toggled(enabled: bool) -> void:
 
 
 func _apply_visual_effects() -> void:
-	var enabled: bool = _visual_effects_on()
+	# The economy screen cuts the effects while it lasts; the saved choice and its switch stay.
+	var enabled: bool = _visual_effects_on() and not _eco_on()
 	_texts.set_enabled(enabled)
 	_orbs.set_enabled(enabled)
 	_enemy.set_transition_enabled(enabled)
-	_save_screen.set_effects(enabled)
+	_save_screen.set_effects(_visual_effects_on())
 
 
 func _visual_effects_on() -> bool:
@@ -1000,7 +1141,9 @@ func _on_farming_changed(farming: bool) -> void:
 
 
 func _on_boss_failed(_failed_stage: int, _fallback_stage: int) -> void:
-	if _permanent.boss_hint_shown:
+	# Behind the economy screen a lost boss only goes back to farming: the one-time hint is kept for
+	# a failure the player can see.
+	if _permanent.boss_hint_shown or _eco_on():
 		return
 	_permanent.boss_hint_shown = true
 	_boss_hint_label.visible = true
@@ -1066,6 +1209,15 @@ func _on_companion_awakened(id: String) -> void:
 	_companion_panel.refresh()
 	_refresh_dps()
 	_observe_companions()
+	if _eco_on():
+		# The sentence waits for the player to come back, and is only marked seen once shown.
+		if _awakening_intro_waiting.is_empty():
+			_awakening_intro_waiting = id
+		return
+	_show_awakening_intro(id)
+
+
+func _show_awakening_intro(id: String) -> void:
 	if AwakeningText.take_intro(_display):
 		# Pinned for its whole duration: a loot arriving meanwhile waits (see MessageSlot).
 		_message_slot.pin()

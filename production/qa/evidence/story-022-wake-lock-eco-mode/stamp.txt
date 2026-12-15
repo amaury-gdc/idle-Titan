@@ -1,0 +1,9 @@
+Reviewed-Content-Hash: src/ui/screen_wake_lock.gd 6c06db761253c78ee6e81af021c5857d99b7e2bb
+Reviewed-Content-Hash: src/ui/web_wake_lock_bridge.gd b89e8c3045ee9471801070ed99ba48ef03435c83
+Reviewed-Content-Hash: src/ui/eco_mode.gd b9698ec3bf2a3943473cd64c79754875820662ed
+Reviewed-Content-Hash: src/ui/eco_screen.gd be3bab820d80d83722a3a45bb18feb2350ecc266
+Reviewed-Content-Hash: src/core/gold_rate_meter.gd 598f516f6f6137aa0df4fd04120a452ac51a6d09
+Reviewed-Content-Hash: src/core/display_settings.gd 5c37c63d6d2b34ff6c851fbf81190c117171cf2d
+Reviewed-Content-Hash: src/ui/save_screen.gd 4e3a37583b740010088cc0cb352abe24f340f47d
+Reviewed-Content-Hash: src/ui/save_screen.tscn 149c0ec07d319d8d066c736d135d464aa8521ce3
+Reviewed-Content-Hash: src/ui/main_screen.gd 3fab4175f153cf1f04ba000f7f675ede6ac46860

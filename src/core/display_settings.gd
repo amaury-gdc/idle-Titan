@@ -6,7 +6,8 @@ extends RefCounted
 ## (floating numbers, companion spheres and balls, monster squash), on by default, the x1 / x10 /
 ## x100 / Max / Palier choice of the companion list (stories 010, 013, 019b), x1 by default, whether
 ## the sentence of the first awakening was already shown (story 017), not by default, and whether
-## the management panel is folded (story 019b), not by default.
+## the management panel is folded (story 019b), not by default, and "Écran allumé" (story 022), off
+## by default.
 ## An absent, unreadable or malformed file means the default. The path can be injected for tests.
 ## Single-thread only.
 ##
@@ -30,6 +31,7 @@ const KEY_VISUAL_EFFECTS: String = "visual_effects"
 const KEY_BUY_MODE: String = "buy_mode"
 const KEY_AWAKENING_INTRO_SEEN: String = "awakening_intro_seen"
 const KEY_PANEL_COLLAPSED: String = "panel_collapsed"
+const KEY_KEEP_SCREEN_ON: String = "keep_screen_on"
 ## Stored values of the buy mode go from 0 to this, excluded: a [enum BuyQuote.Mode], kept as a
 ## number here so that this file depends on nothing in the interface.
 const BUY_MODE_COUNT: int = 5
@@ -106,6 +108,23 @@ func panel_collapsed() -> bool:
 ## not be written; the new value still counts until the game closes.
 func set_panel_collapsed(collapsed: bool) -> bool:
 	_config.set_value(SECTION, KEY_PANEL_COLLAPSED, collapsed)
+	return _config.save(_path) == OK
+
+
+## True when the player turned "Écran allumé" on (story 022): the screen of the device is asked to
+## stay on while the game is shown. Off by default, and a malformed value counts as off.
+## [codeblock]
+## eco.start(settings.keep_screen_on())
+## [/codeblock]
+func keep_screen_on() -> bool:
+	var value: Variant = _config.get_value(SECTION, KEY_KEEP_SCREEN_ON, false)
+	return value is bool and value
+
+
+## Keeps the "Écran allumé" choice and writes the file at once. Returns false when the file could
+## not be written; the new value still counts until the game closes.
+func set_keep_screen_on(enabled: bool) -> bool:
+	_config.set_value(SECTION, KEY_KEEP_SCREEN_ON, enabled)
 	return _config.save(_path) == OK
 
 

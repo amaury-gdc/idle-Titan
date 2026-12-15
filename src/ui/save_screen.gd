@@ -1,8 +1,9 @@
 class_name SaveScreen
 extends Control
-## Modal "Réglages" screen: the game version, the "Effets visuels", "Défi auto" and "Plein écran"
-## toggles, a button that copies the save as text for a bug report, and a button that resets the
-## save after a confirmation. The dark background stops every click and the keyboard focus stays
+## Modal "Réglages" screen: the game version, the "Économie d'énergie" button that opens the economy
+## screen and the "Écran allumé" switch (story 022), the "Effets visuels", "Défi auto" and "Plein
+## écran" toggles, a button that copies the save as text for a bug report, and a button that resets
+## the save after a confirmation. It always opens scrolled to its top. The dark background stops every click and the keyboard focus stays
 ## inside. Pure presentation: a press is reported through a signal and the composition root acts on
 ## it. The effects toggle goes to [DisplaySettings], never to the save. "Défi auto" and the version
 ## left the main screen for this one (story 019b); "Plein écran" only shows where the browser allows
@@ -38,7 +39,16 @@ signal auto_challenge_toggled(enabled: bool)
 signal fullscreen_toggled(enabled: bool)
 ## The screen was hidden (close button, Escape or [method close]).
 signal closed
+## The player pressed "Économie d'énergie" (story 022). The root closes this screen and opens the
+## economy screen.
+signal eco_requested
+## The player pressed "Écran allumé", asking for [param enabled]. The label waits for the root: the
+## browser may refuse ([method set_wake_lock]).
+signal wake_lock_toggled(enabled: bool)
 
+@onready var _eco_button: Button = %EcoButton
+@onready var _wake_lock_toggle: Button = %WakeLockToggle
+@onready var _wake_lock_help: Label = %WakeLockHelp
 @onready var _panel: PanelContainer = %Panel
 @onready var _content: VBoxContainer = %Content
 @onready var _version_label: Label = %VersionLabel
@@ -65,6 +75,8 @@ func _ready() -> void:
 	_effects_toggle.toggled.connect(_on_effects_toggled)
 	_auto_toggle.toggled.connect(_on_auto_toggled)
 	_fullscreen_toggle.toggled.connect(_on_fullscreen_toggled)
+	_eco_button.pressed.connect(func() -> void: eco_requested.emit())
+	_wake_lock_toggle.toggled.connect(func(enabled: bool) -> void: wake_lock_toggled.emit(enabled))
 	resized.connect(_fit_panel)
 	_content.minimum_size_changed.connect(_fit_panel)
 	_fit_panel()
@@ -102,8 +114,28 @@ func set_fullscreen(available: bool, enabled: bool) -> void:
 	_fullscreen_toggle.text = tr("Plein écran : OUI") if enabled else tr("Plein écran : NON")
 
 
-## Shows the screen in its first state and gives the focus to the close button. As with the talent
-## tree, the caller first disables the focus of the main screen.
+## Shows the "Écran allumé" switch in the state [param view], an [enum EcoMode.View], with the help
+## line of that state, without reporting it back. UNSUPPORTED disables the switch.
+func set_wake_lock(view: EcoMode.View) -> void:
+	_wake_lock_toggle.disabled = view == EcoMode.View.UNSUPPORTED
+	_wake_lock_toggle.set_pressed_no_signal(view == EcoMode.View.ON)
+	match view:
+		EcoMode.View.UNSUPPORTED:
+			_wake_lock_toggle.text = tr("Écran allumé : indisponible")
+			_wake_lock_help.text = tr("Ce navigateur ne permet pas de garder l'écran allumé.")
+		EcoMode.View.ON:
+			_wake_lock_toggle.text = tr("Écran allumé : OUI")
+			_wake_lock_help.text = tr("L'écran reste allumé tant que le jeu est affiché.")
+		EcoMode.View.REFUSED:
+			_wake_lock_toggle.text = tr("Écran allumé : NON")
+			_wake_lock_help.text = tr("Le téléphone a refusé. Vérifie l'économiseur de batterie, puis réessaie.")
+		_:
+			_wake_lock_toggle.text = tr("Écran allumé : NON")
+			_wake_lock_help.text = tr("Sur OUI, l'écran ne se met pas en veille pendant le jeu.")
+
+
+## Shows the screen in its first state, scrolled to its top, and gives the focus to the close
+## button. As with the talent tree, the caller first disables the focus of the main screen.
 func open() -> void:
 	_copy_status.visible = false
 	_save_text.visible = false
@@ -111,6 +143,23 @@ func open() -> void:
 	_show_confirmation(false)
 	visible = true
 	_close_button.grab_focus()
+	_scroll_to_top()
+
+
+# The ScrollContainer follows the focus, and the focus goes to "Fermer", lower than a short window
+# shows: without this the screen opens with its title and "Économie d'énergie" out of sight
+# (story 022). The scroll only moves once the layout is known, hence the two frames.
+func _scroll_to_top() -> void:
+	var scroll: ScrollContainer = _content.get_parent() as ScrollContainer
+	scroll.scroll_vertical = 0
+	for frame in 2:
+		# The screen may leave the tree while it waits (the scene is reloaded, or closed).
+		if not is_inside_tree():
+			return
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		scroll.scroll_vertical = 0
 
 
 ## Hides the screen and emits [signal closed]. Does nothing when it is not open.
