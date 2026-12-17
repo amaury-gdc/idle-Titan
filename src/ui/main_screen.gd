@@ -68,6 +68,7 @@ const SKILLS_PATH: String = "res://assets/data/skills.json"
 const TALENTS_PATH: String = "res://assets/data/talents.json"
 const ITEMS_PATH: String = "res://assets/data/items.json"
 const TRANSITION_PATH: String = "res://assets/data/monster_transition.json"
+const APPEARANCES_PATH: String = "res://assets/data/monster_appearances.json"
 ## Used only when core_curves.json has no valid autosave_interval_seconds
 ## (infrastructure setting, not a gameplay value).
 const FALLBACK_AUTOSAVE_SECONDS: float = 10.0
@@ -129,6 +130,12 @@ var _inventory: Inventory
 var _modifiers: ModifierHub
 var _loot_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _crit_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## The third die (story 021): the looks of the monsters only, never the loot nor the critical hits.
+var _look_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _monster_catalog: MonsterCatalog
+var _monster_looks: MonsterSequence
+## Made when it joins the tree, never before: a screen that stops early would leave it orphaned.
+var _monster_art: MonsterArt
 var _autosave_timer: Timer
 var _loot_timer: Timer
 var _offline: OfflineIncome
@@ -189,6 +196,7 @@ var _awakening_intro_waiting: String = ""
 @onready var _companion_panel: CompanionPanel = %CompanionPanel
 @onready var _skill_bar: SkillBar = %SkillBar
 @onready var _boss_timer: BossTimer = %BossTimer
+@onready var _monster_name: Label = %MonsterNameLabel
 @onready var _challenge_button: Button = %ChallengeButton
 @onready var _abandon_button: Button = %AbandonButton
 @onready var _boss_hint_label: Label = %BossHintLabel
@@ -513,9 +521,30 @@ func _fit_overlays() -> void:
 	_offline_panel.size = rect.size
 
 
+# The new enemy of [param stage]: its look (or the one on screen, under the floor of the cadence),
+# its name, and the tint of its zone. The game itself never reads any of it.
 func _show_stage(stage: int) -> void:
-	_enemy.set_stage(stage, _floors.is_boss_fight())
-	_game_zone.set_stage_tint(EnemyView.stage_color(stage))
+	var boss: bool = _floors.is_boss_fight()
+	var look: MonsterCatalog.Look = _monster_looks.next(stage, boss)
+	_enemy.set_stage(stage, boss, look)
+	if look != null:
+		_monster_name.text = tr(look.name)
+		_boss_timer.set_boss_name(look.name if look.is_boss else "")
+	_game_zone.set_stage_tint(_monster_catalog.zone_tint(stage))
+
+
+# The sequence of the looks on [param catalog], timed by [param clock] (seconds), on the die of the
+# looks alone (story 021: a third generator, never the loot's nor the critical hits').
+func _make_monster_looks(catalog: MonsterCatalog, clock: Callable) -> MonsterSequence:
+	return MonsterSequence.new(catalog, _look_rng.randf, clock)
+
+
+# Paints every look at the size of the monster box on screen: at the start, then only when that size
+# changes (MonsterArt skips a look already painted at that size), never on a kill.
+func _prepare_monster_art() -> void:
+	if _monster_catalog == null:
+		return
+	_monster_art.prepare(_monster_catalog.monsters() + _monster_catalog.bosses(), _enemy.box_pixels())
 
 
 func _start_message_timers() -> void:
@@ -1000,6 +1029,12 @@ func _loot_text(item: Item, sold: Array[Item], gold_gained: BigNumber) -> Packed
 func _setup_visual_effects(roster: Variant) -> void:
 	_display = DisplaySettings.new() if settings_path.is_empty() else DisplaySettings.new(settings_path)
 	_enemy.configure_transition(DataLoader.load_json(TRANSITION_PATH))
+	_monster_catalog = MonsterCatalog.from_data(DataLoader.load_json(APPEARANCES_PATH))
+	_look_rng.randomize()
+	_monster_looks = _make_monster_looks(_monster_catalog, _now_seconds)
+	_monster_art = MonsterArt.new()
+	add_child(_monster_art)
+	_enemy.set_monster_art(_monster_art)
 	_orbs.setup(roster)
 	for companion: Companion in _companions.companions():
 		_orbs.set_level(companion.id, _companions.level(companion.id))
@@ -1037,6 +1072,7 @@ func _sync_effects_layout() -> void:
 	var slots: PackedVector2Array = (to_orbs * _game_zone.get_global_transform()) * _game_zone.orb_slots()
 	_orbs.set_slots(slots, _game_zone.orb_slot_radius())
 	_place_loot_toast()
+	_prepare_monster_art()
 
 
 # In the room the game zone gives (see GameZone.loot_slot_for): the free band when the message fits
@@ -1296,6 +1332,9 @@ func _refresh_boss() -> void:
 		_boss_timer.show_fight(_floors.boss_time_left(), _floors.boss_timer_seconds())
 	else:
 		_boss_timer.hide_fight()
+	# The name shares the band of the timer (story 021): the timer names the boss. Hidden by its
+	# alpha, not by visible: a child shown or hidden makes the game zone lay out the whole scene again.
+	_monster_name.self_modulate.a = 0.0 if fighting else 1.0
 
 
 func _refresh_dps() -> void:

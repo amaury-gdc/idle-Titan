@@ -1,17 +1,21 @@
 class_name EnemyView
 extends Control
-## Draws the enemy as simple original shapes (no external art) and reports clicks
-## that land on its body. Pure presentation: knows nothing about HP or gold.
+## Draws the enemy and reports clicks that land on its body. Pure presentation: knows nothing about
+## HP or gold.
 ##
-## A boss (story 004) is drawn bigger, dark red with a gold outline, a gold crown
-## and red pupils, so it can never be mistaken for a normal enemy.
+## Its look (story 021) is a [MonsterCatalog.Look] given to [method set_stage]: the texture
+## [MonsterArt] has for it (the artist's image, or the stand-in drawing painted once), drawn in the
+## box of [constant DRAW_UNITS] units; until that texture exists, the shapes of [MonsterShapes] are
+## drawn straight. A boss is a medallion with a crown and red slit pupils, so it can never be
+## mistaken for a normal enemy. The look never moves [method anchor_global] nor changes
+## [method hit_radius], which follow the box and the boss flag only.
 ##
 ## The node fills the slot the layout gives it. The drawing lives in a square box, the biggest one
 ## in that slot, capped by [constant MAX_BOX] and by [method set_box_limit]: all drawing and the hit
 ## radius follow [method box_scale] through [method CanvasItem.draw_set_transform]. The [member
 ## Control.scale] property stays reserved to [method play_hit].
 ##
-## Stable contract, which the future cat art must keep: [signal clicked], [method set_stage],
+## Stable contract, which the artwork keeps: [signal clicked], [method set_stage],
 ## [method play_hit], [method anchor_global] (where effects aim) and [method hit_radius].
 ##
 ## Each finger on the body counts as one click (D6): a touch arrives as its own event, and the
@@ -31,9 +35,9 @@ extends Control
 ## [method set_transition_enabled] off (the "Effets visuels" setting) or under [method set_paused]
 ## the change is instant; both cut a running transition short and nothing replays afterwards.
 ##
-## Usage: place in a scene, connect [signal clicked], call [method set_stage]
-## when the stage changes (with [code]is_boss = true[/code] on a boss stage) and
-## [method play_hit] on each hit.
+## Usage: place in a scene, give it the pictures with [method set_monster_art], connect
+## [signal clicked], call [method set_stage] when the stage changes (with [code]is_boss = true[/code]
+## on a boss stage, and the look of [method MonsterSequence.next]) and [method play_hit] on each hit.
 
 ## The body was clicked (left button / touch-emulated press).
 signal clicked
@@ -46,9 +50,6 @@ const BODY_RADIUS: float = 120.0
 ## Bigger body of a boss. Its horns and crown keep the same height as a normal
 ## enemy's, so the boss banner above the enemy is never covered.
 const BOSS_BODY_RADIUS: float = 140.0
-const COLOR_BOSS_BODY: Color = Color(0.36, 0.05, 0.1)
-const COLOR_BOSS_OUTLINE: Color = Color(1.0, 0.8, 0.2)
-const COLOR_BOSS_PUPIL: Color = Color(0.95, 0.1, 0.1)
 ## The keyboard focus ring, in drawing units: light with a dark edge, as on the buttons.
 const FOCUS_RING_GAP: float = 4.0
 const FOCUS_RING_WIDTH: float = 5.0
@@ -92,7 +93,8 @@ const TRANSITION_RANGES: Dictionary = {
 	"flash_seconds": [0.0, 0.5],
 }
 
-var _body_color: Color = Color(0.8, 0.4, 0.4)
+var _look: MonsterCatalog.Look = null
+var _art: MonsterArt = null
 var _is_boss: bool = false
 var _tween: Tween
 var _box_limit: float = MAX_BOX
@@ -103,8 +105,7 @@ var _paused: bool = false
 var _has_stage: bool = false
 # The ghost, drawn while _out_left > 0. It may have died while fading in: it starts from the alpha
 # and the scale it had then.
-var _ghost_color: Color = Color.WHITE
-var _ghost_boss: bool = false
+var _ghost_look: MonsterCatalog.Look = null
 var _ghost_alpha: float = 1.0
 var _ghost_scale: float = 1.0
 var _out_total: float = 0.0
@@ -143,11 +144,6 @@ func _process(delta: float) -> void:
 	if _kill_count == 0 and not _is_animating():
 		_clock = 0.0
 		set_process(false)
-
-
-## The body colour of [param stage] (visual variety only, not gameplay data).
-static func stage_color(stage: int) -> Color:
-	return Color.from_hsv(fposmod(float(stage) * 0.17, 1.0), 0.55, 0.85)
 
 
 ## The values of monster_transition.json read from [param data], complete and safe whatever
@@ -217,22 +213,28 @@ func set_paused(paused: bool) -> void:
 		_stop_transition()
 
 
-## Recolors the enemy for [param stage] (visual variety only, not gameplay data).
-## With [param is_boss] it is drawn as the boss instead. Everything that counts for the game holds
-## at once; only the drawing goes through the transition. Each call after the first counts as one
-## kill for the rate of the transition.
-func set_stage(stage: int, is_boss: bool = false) -> void:
-	var previous_color: Color = _body_color
-	var previous_boss: bool = _is_boss
+## Where the pictures of the looks come from. Without it the shapes are drawn straight.
+func set_monster_art(art: MonsterArt) -> void:
+	_art = art
+	queue_redraw()
+
+
+## The new enemy of [param stage] (a boss with [param is_boss]), shown as [param look]; a null
+## [param look] keeps the look on screen. Everything that counts for the game holds at once, and
+## follows [param is_boss], never the look; only the drawing goes through the transition, whose
+## ghost keeps the previous look. Each call after the first counts as one kill for the rate of the
+## transition.
+func set_stage(_stage: int, is_boss: bool = false, look: MonsterCatalog.Look = null) -> void:
+	var previous_look: MonsterCatalog.Look = _look
 	var previous_alpha: float = _entry_progress()
 	var previous_scale: float = lerpf(_in_start_scale, 1.0, previous_alpha)
 	var had_stage: bool = _has_stage
 	_has_stage = true
 	_is_boss = is_boss
-	_body_color = COLOR_BOSS_BODY if is_boss else stage_color(stage)
+	if look != null:
+		_look = look
 	if had_stage and _can_animate():
-		_ghost_color = previous_color
-		_ghost_boss = previous_boss
+		_ghost_look = previous_look
 		_ghost_alpha = previous_alpha
 		_ghost_scale = previous_scale
 		_start_transition()
@@ -308,9 +310,9 @@ func _draw() -> void:
 	if _out_left > 0.0:
 		var gone: float = 1.0 - _out_left / _out_total
 		var end_scale: float = _ghost_scale * float(_settings["out_end_scale"])
-		_draw_monster(_ghost_color, _ghost_boss, lerpf(_ghost_scale, end_scale, gone), _ghost_alpha * (1.0 - gone))
+		_draw_monster(_ghost_look, lerpf(_ghost_scale, end_scale, gone), _ghost_alpha * (1.0 - gone))
 	var progress: float = _entry_progress()
-	_draw_monster(_body_color, _is_boss, lerpf(_in_start_scale, 1.0, progress), progress)
+	_draw_monster(_look, lerpf(_in_start_scale, 1.0, progress), progress)
 	if _in_left > 0.0 and _in_flash > 0.0:
 		draw_circle(Vector2.ZERO, BOSS_BODY_RADIUS, Color(1.0, 1.0, 1.0, _in_flash * (1.0 - progress)))
 	# has_focus(true): the focus a click gives is hidden, only the keyboard draws the ring. It belongs
@@ -323,35 +325,43 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, ring, 0.0, TAU, FOCUS_RING_POINTS, COLOR_FOCUS_RING, FOCUS_RING_WIDTH)
 
 
-# One monster around the center, [param size_factor] times its size, every shape at [param alpha].
-# It leaves the transform in place, for what is drawn over this monster.
-func _draw_monster(body_color: Color, boss: bool, size_factor: float, alpha: float) -> void:
+# One monster around the center, [param size_factor] times its size, at [param alpha]: the texture
+# of [param look], or its shapes while there is none: the first frame of a game, and the frame of a
+# change of size (a rotation), when every look is painted again. The shapes are drawn opaque: a
+# transition running on that frame shows its ghost and its entry without their fade for that one
+# frame. It leaves the transform in place, for what is drawn over this monster.
+func _draw_monster(look: MonsterCatalog.Look, size_factor: float, alpha: float) -> void:
 	var factor: float = box_scale() * size_factor
 	draw_set_transform(_center(), 0.0, Vector2(factor, factor))
-	var c: Vector2 = Vector2.ZERO
-	var tint: Color = Color(1.0, 1.0, 1.0, alpha)
-	var radius: float = BOSS_BODY_RADIUS if boss else BODY_RADIUS
-	var dark: Color = body_color.darkened(0.45) * tint
-	var outline: Color = COLOR_BOSS_OUTLINE * tint
-	# Horns.
-	draw_colored_polygon(PackedVector2Array([c + Vector2(-100, -60), c + Vector2(-70, -150), c + Vector2(-40, -100)]), dark)
-	draw_colored_polygon(PackedVector2Array([c + Vector2(100, -60), c + Vector2(70, -150), c + Vector2(40, -100)]), dark)
-	# Body, outline first.
-	draw_circle(c, radius + (9.0 if boss else 5.0), outline if boss else dark)
-	draw_circle(c, radius, body_color * tint)
-	if boss:
-		draw_colored_polygon(PackedVector2Array([
-				c + Vector2(-45, -128), c + Vector2(-45, -148), c + Vector2(-22, -136),
-				c + Vector2(0, -150), c + Vector2(22, -136), c + Vector2(45, -148),
-				c + Vector2(45, -128)]), outline)
-	# Eyes.
-	draw_circle(c + Vector2(-42, -20), 24.0, Color.WHITE * tint)
-	draw_circle(c + Vector2(42, -20), 24.0, Color.WHITE * tint)
-	var pupil: Color = (COLOR_BOSS_PUPIL if boss else Color.BLACK) * tint
-	draw_circle(c + Vector2(-38, -16), 11.0, pupil)
-	draw_circle(c + Vector2(38, -16), 11.0, pupil)
-	# Mouth.
-	draw_rect(Rect2(c + Vector2(-50, 42), Vector2(100, 14)), dark)
+	if look == null:
+		return
+	var texture: Texture2D = _art.texture_for(look) if _art != null else null
+	if texture == null:
+		MonsterShapes.draw(self, Vector2.ZERO, DRAW_UNITS, look.id, look.color, look.is_boss)
+		return
+	var anchor: Vector2 = look.anchor if _art.has_image(look.id) else MonsterCatalog.NO_ANCHOR
+	draw_texture_rect(texture, MonsterArt.texture_rect(texture.get_size(), anchor), false, Color(1.0, 1.0, 1.0, alpha))
+
+
+## The look on screen; null before the first [method set_stage] that gives one.
+func shown_look() -> MonsterCatalog.Look:
+	return _look
+
+
+## The look of the ghost of a running transition; null when there is none.
+func shown_ghost_look() -> MonsterCatalog.Look:
+	return _ghost_look if _out_left > 0.0 else null
+
+
+## Side of the monster box in screen pixels: what [MonsterArt] paints a drawing for. Without the
+## squash of [method play_hit] ([member Control.scale]): a layout during a hit would otherwise see a
+## smaller box and have every look painted again.
+func box_pixels() -> float:
+	if not is_inside_tree():
+		return box_size()
+	var screen: float = get_viewport().get_final_transform().get_scale().x
+	var own: float = maxf(absf(scale.x), 0.001)
+	return absf(box_size() * get_global_transform_with_canvas().get_scale().x * screen / own)
 
 
 # Replaces whatever is running: there is one ghost and one entry at most, and the process stops by

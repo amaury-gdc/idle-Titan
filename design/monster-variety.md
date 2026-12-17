@@ -2,6 +2,7 @@
 
 > **Status**: Approuvée par Amaury le 2026-11-02
 > **Story**: 021
+> **Mise à jour**: 2026-12-17, d'après la livraison de la story 021 (nom, catalogue, mémoire), choix validés par Amaury
 
 ## Règles
 
@@ -21,7 +22,7 @@ Le plafond de 0,6 s déroge à « jamais deux fois de suite » à l'écran au-de
 
 ## Catalogue
 
-`assets/data/monster_appearances.json` : `monsters`, `bosses`, `zone_size`, `window_size`, `appearance_min_seconds`, `zone_tints`. Chaque entrée : `id`, `name`, et `drawn` ou `image` avec `anchor` en pixels.
+`assets/data/monster_appearances.json` : `monsters`, `bosses`, `zone_size`, `window_size`, `appearance_min_seconds`, `zone_tints`. Chaque entrée : `id`, `name`, `color`, et `anchor` facultatif en pixels de l'image (centre de l'image par défaut). Aucune bascule dessin/image dans le fichier : un PNG présent dans l'emplacement de l'id remplace le dessin provisoire, sinon le dessin est utilisé.
 
 `src/core/monster_catalog.gd` : pur, lecture, validation, tirage injecté. `src/ui/monster_art.gd` : cache de textures et repli.
 
@@ -52,7 +53,7 @@ Boss : médaillon dessiné par le code (disque, anneau, couronne séparée de l'
 
 ## Nom
 
-Ligne de 23 u à 16 u sous la barre de vie, toutes formes, hauteur toujours réservée, sans animation. `MONSTER_ROW_MIN` passe de 120 à 106 u. Largeur mesurée à 191 u au plus, environ 20 caractères ; filet par points de suspension sur les tailles non testées. Le test de 2 lignes à 320x568 calcule sa valeur depuis `AdaptiveLayout`.
+Le nom partage la bande du minuteur de boss (22 u), au-dessus de la barre de vie, à 16 u, toutes formes, sans animation. Aucune taille d'écran ne change pour lui : pas de ligne réservée, pas de marge propre au monstre. Hors combat de boss, la bande montre le nom ; pendant un boss, elle montre « BOSS · <nom> » et les secondes (« Vite ! » quand le temps presse), et le nom seul est caché par sa transparence. Le nom ignore les appuis. Largeur mesurée à 191 u au plus, environ 20 caractères ; filet par points de suspension sur les tailles non testées. Le test de 2 lignes de compagnons à 320x568 calcule sa valeur depuis `AdaptiveLayout`.
 
 ## Dessins
 
@@ -62,7 +63,7 @@ Ligne de 23 u à 16 u sous la barre de vie, toutes formes, hauteur toujours rés
 | Import | Avec perte, mipmaps actives, `fix_alpha_border` |
 | Poids | 150 Ko au plus par image, 100 Ko en moyenne, 15 Mo gzip au total |
 | Chargement | `ResourceLoader.exists` puis `load`, jamais `FileAccess.file_exists` ni `has_alpha` |
-| Mémoire | 32 Mio de textures au plus, préchargement par zone |
+| Mémoire | 32 Mio de textures au plus. Les dessins provisoires sont tous peints au lancement, puis repeints seulement quand la taille du monstre à l'écran change (rotation), jamais pendant le jeu. Une rotation coûte une image plus longue (écart accepté, story 021) |
 | Ancre | Pixels de l'image, tout le dessin tient dans ±256 px autour d'elle |
 | Hébergeur | GitHub Pages |
 

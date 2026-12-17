@@ -488,3 +488,31 @@ The rate stops rising at 64 kills in the window (`EnemyView.KILL_MEMORY`), so a
 
 The "Effets visuels" setting, `prefers-reduced-motion`, a hidden tab and a modal screen all make the
 change instant. Each change of enemy counts as a kill, a boss abandoned or lost included.
+
+## monster_appearances.json
+
+Loaded by `main_screen.gd` and read by `MonsterCatalog` (`src/core/monster_catalog.gd`, story 021,
+`design/monster-variety.md`). Cosmetic only: no game rule reads it and it never enters a save.
+
+Like `monster_transition.json`, it can never stop the game. A bad value takes its default, a bad
+entry is dropped, and a list with no valid entry falls back to the built-in looks
+(`MonsterCatalog.DEFAULT_DATA`). Each problem is printed as a console warning. A missing file, invalid
+JSON or another `schema_version` gives the built-in looks.
+
+| Key | Type | Default | Range | Meaning |
+|---|---|---|---|---|
+| `schema_version` | int | - | 1 | Currently 1. |
+| `zone_size` | int (stages) | 10 | 1..1000 | Stages in a zone, boss included: stages 1 to 10 are the first zone. |
+| `window_size` | int | 3 | 1..100 | Zone z offers the monsters z, z+1… of `monsters`, this many, modulo the list. |
+| `appearance_min_seconds` | float (seconds) | 0.6 | 0..10 | Shortest time between two changes of look and name. A boss coming in or going out, and a look the zone does not offer, never wait. |
+| `zone_tints` | array of `"#RRGGBB"` | one blue | at least 1 | Hue of the spotlight, one per zone in turn. |
+| `monsters` | array of entries | 2 cats | at least 1 | The ordinary monsters, in the order of the zones. |
+| `bosses` | array of entries | 1 boss | at least 1 | Boss of zone z = entry z modulo the list. |
+
+An entry: `id` (lowercase letters, figures and `_`, unique in the whole file), `name` (shown under
+the monster, through `tr()`), `color` (`"#RRGGBB"`, the body of the stand-in drawing; grey when
+invalid), and optionally `anchor` (`[x, y]` in pixels of the image: the point placed on the center of
+the monster; the center of the image by default).
+
+The image of an entry, when it exists, is `res://assets/art/monsters/monster_<id>.png`: see
+`assets/art/monsters/readme.md`. No key turns it on: an imported file in that slot is enough.

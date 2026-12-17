@@ -6,6 +6,8 @@ extends Container
 ## The scene (story 019b): the monster is centered, the HP bar lies at the bottom with the boss timer
 ## as a thin band just above it, and "Défier" or "Abandonner" sits in the top right corner, over the
 ## scene: none of them ever moves another. Two grids of 2 by 2 mice stand on each side of the monster.
+## The name of the monster (story 021) shares the timer band: it is shown there outside a boss fight,
+## and the timer, which then names the boss, takes the band during one. No size changes for it.
 ## In portrait the scene height comes from [method AdaptiveLayout.portrait_scene]; in landscape the
 ## zone is the left column of the screen and the scene takes all of it but the skill row (lot 9).
 ##
@@ -14,13 +16,13 @@ extends Container
 ## rectangles change.
 ##
 ## The backdrop is drawn here in a few flat shapes, no asset and no node: the zone colour, a
-## spotlight tinted with the stage hue, a floor band across the whole width. It only redraws when
-## the stage or the layout changes.
+## spotlight tinted with the hue of the zone (story 021), a floor band across the whole width. It
+## only redraws when the stage or the layout changes.
 ##
 ## Usage:
 ## [codeblock]
 ## zone.set_layout(AdaptiveLayout.Shape.PORTRAIT, AdaptiveLayout.portrait_scene(height))
-## zone.set_stage_tint(EnemyView.stage_color(stage))
+## zone.set_stage_tint(catalog.zone_tint(stage))
 ## orbs.set_slots(zone.orb_slots(), zone.orb_slot_radius())
 ## [/codeblock]
 
@@ -68,6 +70,7 @@ var _box: float = 0.0
 @onready var _hp_bar: Control = $HpBar
 @onready var _hint: Control = $BossHintLabel
 @onready var _timer: Control = $BossTimer
+@onready var _name: Control = $MonsterNameLabel
 @onready var _abandon: Control = $AbandonButton
 @onready var _challenge: Control = $ChallengeButton
 @onready var _skills: Control = $SkillBar
@@ -103,7 +106,7 @@ func set_layout(shape: AdaptiveLayout.Shape, scene: float) -> void:
 	queue_sort()
 
 
-## The hue of the stage, shown in the spotlight and on the floor.
+## The hue of the zone, shown in the spotlight and on the floor.
 func set_stage_tint(color: Color) -> void:
 	_tint = color
 	queue_redraw()
@@ -267,6 +270,7 @@ func _place_blocks() -> void:
 	fit_child_in_rect(_hp_bar, rects["hp"])
 	fit_child_in_rect(_hint, rects["hint"])
 	fit_child_in_rect(_timer, rects["timer"])
+	fit_child_in_rect(_name, rects["timer"])
 	fit_child_in_rect(_abandon, rects["abandon"])
 	fit_child_in_rect(_challenge, rects["challenge"])
 	fit_child_in_rect(_skills, rects["skills"])

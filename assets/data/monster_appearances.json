@@ -1,0 +1,22 @@
+{
+	"schema_version": 1,
+	"zone_size": 10,
+	"window_size": 3,
+	"appearance_min_seconds": 0.6,
+	"zone_tints": ["#6FA8DC", "#93C47D", "#C27BA0", "#8E7CC3", "#76A5AF"],
+	"monsters": [
+		{ "id": "chat_rond", "name": "Boule de Poils", "color": "#5A9BD0" },
+		{ "id": "chat_trapu", "name": "Gros Matou", "color": "#E0823A" },
+		{ "id": "chat_boite", "name": "Chat en Boîte", "color": "#BC9660" },
+		{ "id": "chat_efflanque", "name": "Grand Maigre", "color": "#A78BC9" },
+		{ "id": "chat_herisse", "name": "Poil Hérissé", "color": "#76A860" },
+		{ "id": "chat_aile", "name": "Chauve-Chat", "color": "#3CA89F" },
+		{ "id": "chat_cyclope", "name": "Œil-de-Chat", "color": "#E07FA0" }
+	],
+	"bosses": [
+		{ "id": "boss_roi_matou", "name": "Roi Matou", "color": "#4A2A6B" },
+		{ "id": "boss_grand_griffu", "name": "Grand Griffu", "color": "#2A4A6B" },
+		{ "id": "boss_mere_griffe", "name": "Mère Griffe", "color": "#5A3A2A" },
+		{ "id": "boss_ronron_titan", "name": "Ronron Titan", "color": "#2A5A4A" }
+	]
+}

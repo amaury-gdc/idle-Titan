@@ -1,0 +1,10 @@
+Reviewed-Content-Hash: assets/data/monster_appearances.json 5e5a57197b14becb7a3163d0423cda89cc314336
+Reviewed-Content-Hash: src/core/monster_catalog.gd cb83000beb414ece9c6ea3d6de6f20ded0cffb0f
+Reviewed-Content-Hash: src/core/monster_sequence.gd 1072f9e53df1512835edb9c3f30a21a731cb7810
+Reviewed-Content-Hash: src/ui/monster_shapes.gd 7a6cf324014d120acbe5413f9bb4c54e64394f38
+Reviewed-Content-Hash: src/ui/monster_art.gd 63b2e4137338a504e1469d76eae0e60b7452ef3e
+Reviewed-Content-Hash: src/ui/enemy_view.gd 31fd5fc9eaa2bec0e562f970bce28436b067dd0b
+Reviewed-Content-Hash: src/ui/main_screen.gd 60041769eb36478d2a40dca960badfa75bd89bb6
+Reviewed-Content-Hash: src/ui/main_screen.tscn 5074b470ab42572bce5799de387781c24302db9a
+Reviewed-Content-Hash: src/ui/game_zone.gd 2008447aba3af08ecba21cc22169687f65a15bfb
+Reviewed-Content-Hash: src/ui/boss_timer.gd 8e2fcae7fdea71952282de3f81c4ee3509eeed31

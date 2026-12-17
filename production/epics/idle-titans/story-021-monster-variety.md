@@ -1,12 +1,12 @@
 # Story 021: Variété des monstres
 
 > **Epic**: Idle Titans (MVP)
-> **Status**: Ready
+> **Status**: In Progress
 > **Layer**: Feature
 > **Type**: Visual/Feel
 > **Estimate**: M
 > **Manifest Version**: N/A (minimal — no control manifest)
-> **Last Updated**: 2026-11-02
+> **Last Updated**: 2026-12-17
 
 ## Context
 
@@ -65,9 +65,48 @@
 
 ---
 
+## Écarts acceptés
+
+- **Rotation portrait ↔ paysage plus lente** (Amaury, 2026-12-17). L'image d'une rotation coûte environ 35 à 50 ms de plus que la référence, car les 11 dessins y sont repeints à la nouvelle taille du monstre :
+
+  | Pire image après une rotation | Référence `179d356` | Après |
+  |---|---|---|
+  | Processeur ×1 | 33,4 ms | 66,7 à 83,4 ms (275,5 ms à la première rotation du premier passage) |
+  | Processeur ×4 | 83 à 100 ms | 133 à 134 ms |
+
+  Piste si un essai téléphone montre une saccade visible : repeindre un dessin par image, le monstre affiché d'abord. Essais téléphone à faire : la première rotation après le lancement, et quelques rotations en jeu (détail dans la fiche de preuves).
+- **Nom dans la bande du minuteur**, au-dessus de la barre de vie, et non dessous (Amaury, 2026-12-15) : aucune taille ne change. Pendant un boss, la bande affiche « BOSS · <nom> ».
+- **Aucune bascule « dessin / image »** dans le fichier de données : c'est la présence du PNG qui décide.
+- **59 images/s tenu seulement contre la référence** (Amaury, 2026-12-17). Certains passages descendent à 56–57 images/s pour les deux versions en même temps : la baisse vient de la machine, pas du jeu (détail dans la fiche de preuves, section Fluidité). Les seuils du ×4 (40, puis 55) sont tenus.
+
+---
+
 ## Files
 
-- À remplir à la fin.
+**Nouveaux**
+
+- `assets/data/monster_appearances.json` : monstres, boss, zones, fenêtre, cadence, teintes
+- `src/core/monster_catalog.gd` : lecture et validation des données, listes par étage et zone, tirage sans répétition
+- `src/core/monster_sequence.gd` : cadence de 0,6 s, horloge et dé injectés
+- `src/ui/monster_shapes.gd` : les 11 dessins provisoires
+- `src/ui/monster_art.gd` : emplacement PNG `assets/art/monsters/monster_<id>.png`, sinon dessin peint en texture
+- `assets/art/monsters/readme.md` : noms de fichiers attendus et réglages d'import
+- `production/design/commande-dessins-monstres.md` : fiche de commande pour la dessinatrice
+- `tests/unit/monsters/monster_catalog_test.gd`, `monster_art_test.gd`, `enemy_view_look_test.gd`, `monster_name_fit_test.gd`
+- `tests/integration/monsters/monster_look_twin_test.gd`
+- Les fichiers `.uid` créés par le moteur à côté des 4 scripts de `src/` et des 5 scripts de test
+- `tests/fixtures/monsters/monster_chat_rond.png` (+ `.import`) : image de test du cas « avec fichier »
+- `production/qa/evidence/story-021-monster-variety-evidence.md` et `production/qa/evidence/story-021-monster-variety/`
+
+**Modifiés**
+
+- `src/ui/enemy_view.gd` : dessine l'apparence (image ou dessin), le fantôme garde la sienne ; taille de peinture sans le tassement du coup
+- `src/ui/main_screen.gd`, `src/ui/main_screen.tscn` : catalogue, générateur dédié, nom dans la bande du minuteur, teinte de zone
+- `src/ui/game_zone.gd` : place le nom dans la bande du minuteur
+- `src/ui/boss_timer.gd` : « BOSS · <nom> »
+- `assets/data/data_schema.md` : section `monster_appearances.json`
+- `design/monster-variety.md` : mise à jour (nom dans la bande du minuteur, pas de bascule dessin/image, peinture au lancement)
+- `.godot/global_script_class_cache.cfg` : mis à jour par le moteur
 
 ## QA Test Cases
 
@@ -80,7 +119,7 @@
 **Story Type**: Visual/Feel
 **Required evidence**: `tests/unit/monsters/monster_catalog_test.gd`, captures et fiche dans `production/qa/evidence/`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: tests in `tests/unit/monsters/` and `tests/integration/monsters/` (1170/1170), captures and evidence file; Amaury's feel sign-off pending
 
 ---
 

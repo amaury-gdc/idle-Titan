@@ -4,7 +4,8 @@ extends Control
 ## bar that empties with the countdown. In the last quarter the bar turns red AND the marking
 ## reads "Vite !", so that the end of the time is not told by colour alone (story 010).
 ## Hidden outside a boss fight. Pure presentation: it is told the time, it never
-## reads or changes the fight.
+## reads or changes the fight. With a name given to [method set_boss_name] (story 021) the marking
+## reads "BOSS · <name>", still "Vite !" in the last quarter.
 ##
 ## Usage:
 ## [codeblock]
@@ -28,6 +29,13 @@ const COLOR_FILL_LOW: Color = UiPalette.RED
 @onready var _countdown: Label = %CountdownLabel
 @onready var _marking: Label = %BossLabel
 
+var _boss_marking: String = "BOSS"
+
+
+## The name of the boss fought, shown after "BOSS"; empty shows "BOSS" alone.
+func set_boss_name(boss_name: String) -> void:
+	_boss_marking = tr("BOSS") if boss_name.is_empty() else tr("BOSS · %s") % tr(boss_name)
+
 
 ## Shows the banner for [param time_left] seconds left out of [param total].
 func show_fight(time_left: float, total: float) -> void:
@@ -37,7 +45,7 @@ func show_fight(time_left: float, total: float) -> void:
 	_fill.set_anchor(SIDE_RIGHT, ratio, true)
 	var low: bool = ratio <= LOW_TIME_RATIO
 	_fill.color = COLOR_FILL_LOW if low else COLOR_FILL
-	_marking.text = tr("Vite !") if low else tr("BOSS")
+	_marking.text = tr("Vite !") if low else _boss_marking
 	_countdown.text = tr("%d s") % int(ceil(time_left))
 
 
