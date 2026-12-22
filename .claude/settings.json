@@ -144,7 +144,36 @@
       "PowerShell(git *clean* -Xdqf*)",
       "PowerShell(git *clean* -Xqdf*)",
       "PowerShell(Get-Content *.env*)",
-      "PowerShell(*>.env*)"
+      "PowerShell(*>.env*)",
+      "Bash(*sed -i*)",
+      "Bash(*sed * -i*)",
+      "Bash(*perl -i*)",
+      "Bash(*perl -pi*)",
+      "Bash(*cat >*)",
+      "Bash(*tee *)",
+      "Bash(*> src/*)",
+      "Bash(*>> src/*)",
+      "Bash(*> tests/*)",
+      "Bash(*>> tests/*)",
+      "Bash(*> assets/*)",
+      "Bash(*>> assets/*)",
+      "Bash(*> design/*)",
+      "Bash(*>> design/*)",
+      "Bash(*> docs/*)",
+      "Bash(*>> docs/*)",
+      "Bash(*> .claude/*)",
+      "Bash(*>> .claude/*)",
+      "Bash(*> *Claude-Code-Game-Studios/*)",
+      "PowerShell(*Set-Content *)",
+      "PowerShell(*Add-Content *)",
+      "PowerShell(*Out-File *)",
+      "PowerShell(*> src*)",
+      "PowerShell(*> tests*)",
+      "PowerShell(*> assets*)"
+    ],
+    "ask": [
+      "Bash(*> production/*)",
+      "Bash(*>> production/*)"
     ]
   },
   "hooks": {
