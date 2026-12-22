@@ -149,31 +149,13 @@
       "Bash(*sed * -i*)",
       "Bash(*perl -i*)",
       "Bash(*perl -pi*)",
-      "Bash(*cat >*)",
       "Bash(*tee *)",
-      "Bash(*> src/*)",
-      "Bash(*>> src/*)",
-      "Bash(*> tests/*)",
-      "Bash(*>> tests/*)",
-      "Bash(*> assets/*)",
-      "Bash(*>> assets/*)",
-      "Bash(*> design/*)",
-      "Bash(*>> design/*)",
-      "Bash(*> docs/*)",
-      "Bash(*>> docs/*)",
-      "Bash(*> .claude/*)",
-      "Bash(*>> .claude/*)",
-      "Bash(*> *Claude-Code-Game-Studios/*)",
       "PowerShell(*Set-Content *)",
       "PowerShell(*Add-Content *)",
       "PowerShell(*Out-File *)",
       "PowerShell(*> src*)",
       "PowerShell(*> tests*)",
       "PowerShell(*> assets*)"
-    ],
-    "ask": [
-      "Bash(*> production/*)",
-      "Bash(*>> production/*)"
     ]
   },
   "hooks": {
@@ -206,6 +188,11 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/validate-push.sh\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/validate-redirect.sh\"",
             "timeout": 10
           }
         ]
